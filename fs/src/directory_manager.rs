@@ -1,4 +1,6 @@
 use super::utils::{FsError, validate_path};
+#[cfg(target_family = "unix")]
+use std::fs::Permissions;
 use std::fs::{DirBuilder, remove_dir_all};
 use std::path::Path;
 use thiserror::Error;
