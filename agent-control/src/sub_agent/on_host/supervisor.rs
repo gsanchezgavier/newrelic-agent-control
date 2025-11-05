@@ -582,8 +582,17 @@ pub mod tests {
             ExecutableData::new("wrong-command".to_owned(), "wrong-command".to_owned())
                 .with_args(vec!["x".to_owned()])
                 .with_restart_policy(RestartPolicy::new(BackoffStrategy::Fixed(backoff.clone()))),
+            #[cfg(target_family = "unix")]
             ExecutableData::new("echo".to_owned(), "echo".to_owned())
                 .with_args(vec!["NR-command".to_owned()])
+                .with_restart_policy(RestartPolicy::new(BackoffStrategy::Fixed(backoff))),
+            #[cfg(target_family = "windows")]
+            ExecutableData::new("cmd".to_owned(), "cmd".to_owned())
+                .with_args(vec![
+                    "/C".to_owned(),
+                    "echo".to_owned(),
+                    "NR-command".to_owned(),
+                ])
                 .with_restart_policy(RestartPolicy::new(BackoffStrategy::Fixed(backoff))),
         ];
 
@@ -802,8 +811,12 @@ pub mod tests {
 
     #[test]
     fn test_wait_on_exit_publish_healthy_once() {
+        #[cfg(target_family = "unix")]
         let exec_data = ExecutableData::new("sleep".to_owned(), "sleep".to_owned())
             .with_args(vec!["3".to_owned()]);
+        #[cfg(target_family = "windows")]
+        let exec_data = ExecutableData::new("sleep".to_owned(), "timeout".to_owned())
+            .with_args(vec!["/T".to_owned(), "3".to_owned(), "/NOBREAK".to_owned()]);
 
         let agent_id = AgentID::AgentControl;
         let command = CommandOSNotStarted::new(agent_id.clone(), &exec_data, false, PathBuf::new())
@@ -850,8 +863,12 @@ pub mod tests {
 
     #[test]
     fn test_wait_on_exit_no_publish() {
+        #[cfg(target_family = "unix")]
         let exec_data = ExecutableData::new("ls".to_owned(), "ls".to_owned())
             .with_args(vec!["non-existent-path".to_owned()]);
+        #[cfg(target_family = "windows")]
+        let exec_data = ExecutableData::new("cmd".to_owned(), "cmd".to_owned())
+            .with_args(vec!["/C".to_owned(), "dir".to_owned(), "non-existent-path".to_owned()]);
 
         let agent_id = AgentID::AgentControl;
         let command = CommandOSNotStarted::new(agent_id.clone(), &exec_data, false, PathBuf::new())
