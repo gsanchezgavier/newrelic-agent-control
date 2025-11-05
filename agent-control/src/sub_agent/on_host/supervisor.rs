@@ -419,18 +419,21 @@ impl HealthHandler {
 pub mod tests {
     use super::*;
     use crate::agent_type::agent_type_id::AgentTypeID;
+    #[cfg(target_family = "unix")]
     use crate::agent_type::runtime_config::health_config::rendered;
     use crate::event::channel::pub_sub;
     use crate::health::health_checker::HEALTH_CHECKER_THREAD_NAME;
     use crate::sub_agent::on_host::command::executable_data::ExecutableData;
     use crate::sub_agent::on_host::command::restart_policy::BackoffStrategy;
     use crate::sub_agent::on_host::command::restart_policy::{Backoff, RestartPolicy};
+    #[cfg(target_family = "unix")]
     use rstest::*;
     use std::thread;
     use std::time::{Duration, Instant};
     use tracing_test::internal::logs_with_scope_contain;
     use tracing_test::traced_test;
 
+    #[cfg(target_family = "unix")]
     const DURATION_DELTA: std::time::Duration = Duration::from_millis(100);
 
     #[cfg(target_family = "unix")] //TODO This should be removed when Windows support is added
