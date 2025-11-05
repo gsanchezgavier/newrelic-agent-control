@@ -870,8 +870,11 @@ pub mod tests {
         let exec_data = ExecutableData::new("ls".to_owned(), "ls".to_owned())
             .with_args(vec!["non-existent-path".to_owned()]);
         #[cfg(target_family = "windows")]
-        let exec_data = ExecutableData::new("cmd".to_owned(), "cmd".to_owned())
-            .with_args(vec!["/C".to_owned(), "dir".to_owned(), "non-existent-path".to_owned()]);
+        let exec_data = ExecutableData::new("cmd".to_owned(), "cmd".to_owned()).with_args(vec![
+            "/C".to_owned(),
+            "dir".to_owned(),
+            "non-existent-path".to_owned(),
+        ]);
 
         let agent_id = AgentID::AgentControl;
         let command = CommandOSNotStarted::new(agent_id.clone(), &exec_data, false, PathBuf::new())
