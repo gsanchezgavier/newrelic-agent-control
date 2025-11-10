@@ -1,8 +1,6 @@
 use super::LocalFile;
 use super::directory_manager::DirectoryManagementError;
 use super::utils::{FsError, validate_path};
-#[cfg(target_family = "unix")]
-use std::fs::Permissions;
 use std::io::Write;
 use std::path::Path;
 use std::{fs, io};
