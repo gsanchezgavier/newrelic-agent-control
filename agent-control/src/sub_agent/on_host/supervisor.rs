@@ -684,7 +684,11 @@ pub mod tests {
                 .with_restart_policy(RestartPolicy::new(BackoffStrategy::Fixed(backoff))),
             #[cfg(target_family = "windows")]
             ExecutableData::new("cmd".to_owned(), "cmd".to_owned())
-                .with_args(vec!["/C".to_owned(), "echo".to_owned(), "hello!".to_owned()])
+                .with_args(vec![
+                    "/C".to_owned(),
+                    "echo".to_owned(),
+                    "hello!".to_owned(),
+                ])
                 .with_restart_policy(RestartPolicy::new(BackoffStrategy::Fixed(backoff))),
         ];
 
