@@ -1,24 +1,11 @@
-#![cfg(target_family = "unix")]
-use super::tools::config::{create_file, create_local_config};
-use crate::common::agent_control::start_agent_control_with_custom_config;
-use crate::common::retry::retry;
-use crate::on_host::consts::NO_CONFIG;
-use crate::on_host::tools::custom_agent_type::DYNAMIC_AGENT_TYPE_FILENAME;
-use assert_cmd::Command;
 use httpmock::Method::GET;
 use httpmock::MockServer;
-use newrelic_agent_control::agent_control::defaults::{
-    AGENT_CONTROL_ID, FOLDER_NAME_LOCAL_DATA, STORE_KEY_LOCAL_DATA_CONFIG,
-};
-use newrelic_agent_control::agent_control::run::BasePaths;
 use newrelic_agent_control::http::client::HttpClient;
 use newrelic_agent_control::http::config::{HttpConfig, ProxyConfig};
 use newrelic_agent_control::on_host::file_store::build_config_name;
 use resource_detection::cloud::cloud_id::detector::CloudIdDetector;
 use resource_detection::cloud::http_client::DEFAULT_CLIENT_TIMEOUT;
 use resource_detection::system::detector::SystemDetector;
-use std::time::Duration;
-use tempfile::tempdir;
 
 const UNRESPONSIVE_METADATA_ENDPOINT: &str = "http://localhost:9999";
 
@@ -174,9 +161,19 @@ fn test_gcp_cloud_id() {
 }
 
 /// tests that nr-ac:host_id and nr-sub:agent_id are correctly replaced in the agent type.
+#[cfg(target_family = "unix")]
 #[test]
 fn test_sub_sa_vars() {
+    use super::tools::config::{create_file, create_sub_agent_values};
+    use crate::common::agent_control::start_agent_control_with_custom_config;
+    use crate::common::retry::retry;
+    use crate::on_host::tools::custom_agent_type::DYNAMIC_AGENT_TYPE_FILENAME;
+    use assert_cmd::Command;
+    use newrelic_agent_control::agent_control::defaults::AGENT_CONTROL_CONFIG_FILENAME;
+    use newrelic_agent_control::agent_control::run::BasePaths;
     use newrelic_agent_control::agent_control::run::Environment;
+    use std::time::Duration;
+    use tempfile::tempdir;
 
     let local_dir = tempdir().expect("failed to create local temp dir");
     let remote_dir = tempdir().expect("failed to create remote temp dir");

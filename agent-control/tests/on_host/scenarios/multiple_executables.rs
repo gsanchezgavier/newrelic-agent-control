@@ -1,3 +1,4 @@
+#![cfg(target_family = "unix")]
 use std::time::Duration;
 
 use crate::{
