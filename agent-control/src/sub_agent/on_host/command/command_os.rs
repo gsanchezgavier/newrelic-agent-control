@@ -1,7 +1,7 @@
 use crate::agent_control::agent_id::AgentID;
 use crate::agent_control::defaults::{STDERR_LOG_PREFIX, STDOUT_LOG_PREFIX};
 use crate::sub_agent::on_host::command::executable_data::ExecutableData;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use std::{
     path::PathBuf,
     process::{Child, Command, ExitStatus, Stdio},
@@ -15,6 +15,8 @@ use super::{
         logger::Logger,
     },
 };
+
+const POLL_INTERVAL: Duration = Duration::from_millis(100);
 
 ////////////////////////////////////////////////////////////////////////////////////
 // States for Started/Not Started/Sync Command
@@ -122,14 +124,25 @@ impl CommandOSStarted {
 
         Ok(self)
     }
+
+    fn is_running_after_timeout(&mut self, timeout: Duration) -> bool {
+        let deadline = Instant::now() + timeout;
+
+        while Instant::now() < deadline {
+            if self.is_running() {
+                std::thread::sleep(POLL_INTERVAL);
+            } else {
+                return false;
+            }
+        }
+
+        true
+    }
 }
 
 #[cfg(target_family = "unix")]
 mod unix {
-    use crate::sub_agent::on_host::command::{command_os::CommandOSStarted, error::CommandError};
-
-    use std::time::Duration;
-    const POLL_INTERVAL: Duration = Duration::from_millis(100);
+    use super::*;
 
     impl CommandOSStarted {
         pub fn shutdown(&mut self) -> Result<(), CommandError> {
@@ -145,31 +158,31 @@ mod unix {
             }
             Ok(())
         }
-
-        fn is_running_after_timeout(&mut self, timeout: Duration) -> bool {
-            let deadline = std::time::Instant::now() + timeout;
-
-            while std::time::Instant::now() < deadline {
-                if self.is_running() {
-                    std::thread::sleep(POLL_INTERVAL);
-                } else {
-                    return false;
-                }
-            }
-
-            true
-        }
     }
 }
 
 //TODO Properly design unix/windows shutdown when Windows support is added
 #[cfg(target_family = "windows")]
 mod windows {
-    use crate::sub_agent::on_host::command::{command_os::CommandOSStarted, error::CommandError};
+    use ::windows::Win32::System::Console::{CTRL_C_EVENT, GenerateConsoleCtrlEvent};
+
+    use super::*;
 
     impl CommandOSStarted {
         pub fn shutdown(&mut self) -> Result<(), CommandError> {
-            self.process.kill().map_err(CommandError::from)
+            let pid = self.get_pid();
+
+            // Graceful shutdown for console applications
+            // <https://stackoverflow.com/a/12899284>
+            unsafe {
+                let _ = GenerateConsoleCtrlEvent(CTRL_C_EVENT, pid);
+            }
+
+            if self.is_running_after_timeout(self.shutdown_timeout) {
+                self.process.kill().map_err(CommandError::from)?;
+            }
+
+            Ok(())
         }
     }
 }
