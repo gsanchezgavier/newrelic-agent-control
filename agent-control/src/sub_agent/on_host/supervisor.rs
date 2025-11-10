@@ -419,31 +419,32 @@ impl HealthHandler {
 pub mod tests {
     use super::*;
     use crate::agent_type::agent_type_id::AgentTypeID;
-    #[cfg(target_family = "unix")]
     use crate::agent_type::runtime_config::health_config::rendered;
     use crate::event::channel::pub_sub;
     use crate::health::health_checker::HEALTH_CHECKER_THREAD_NAME;
     use crate::sub_agent::on_host::command::executable_data::ExecutableData;
     use crate::sub_agent::on_host::command::restart_policy::BackoffStrategy;
     use crate::sub_agent::on_host::command::restart_policy::{Backoff, RestartPolicy};
-    #[cfg(target_family = "unix")]
     use rstest::*;
     use std::thread;
     use std::time::{Duration, Instant};
     use tracing_test::internal::logs_with_scope_contain;
     use tracing_test::traced_test;
 
-    #[cfg(target_family = "unix")]
     const DURATION_DELTA: std::time::Duration = Duration::from_millis(100);
 
-    #[cfg(target_family = "unix")] //TODO This should be removed when Windows support is added
     #[traced_test]
     #[rstest]
-    #[case::long_running_process_shutdown_after_start(
+    #[cfg_attr(target_family = "unix",case::long_running_process_shutdown_after_start(
         "long-running",
         ExecutableData::new("sleep".to_owned(), "sleep".to_owned()).with_args(vec!["10".to_owned()]),
         Some(Duration::from_secs(1)),
-        vec!["Stopping executable", "Executable terminated"])]
+        vec!["Stopping executable", "Executable terminated"]))]
+    #[cfg_attr(target_family = "windows",case::long_running_process_shutdown_after_start(
+        "long-running",
+        ExecutableData::new("cmd".to_owned(), "cmd".to_owned()).with_args(vec!["/C".to_owned(), "timeout".to_owned(), "/T".to_owned(), "10".to_owned(), "/NOBREAK".to_owned()]),
+        Some(Duration::from_secs(1)),
+        vec!["Stopping executable", "Executable terminated"]))]
     #[case::fail_process_shutdown_after_start(
         "wrong-command",
         ExecutableData::new("wrong-command".to_owned(), "wrong-command".to_owned()),
@@ -669,7 +670,6 @@ pub mod tests {
     }
 
     #[test]
-    #[cfg(target_family = "unix")]
     #[traced_test]
     fn test_supervisor_fixed_backoff_retry_3_times() {
         let backoff = Backoff::default()
@@ -678,8 +678,13 @@ pub mod tests {
             .with_last_retry_interval(Duration::new(30, 0));
 
         let executables = vec![
+            #[cfg(target_family = "unix")]
             ExecutableData::new("echo".to_owned(), "echo".to_owned())
                 .with_args(vec!["hello!".to_owned()])
+                .with_restart_policy(RestartPolicy::new(BackoffStrategy::Fixed(backoff))),
+            #[cfg(target_family = "windows")]
+            ExecutableData::new("cmd".to_owned(), "cmd".to_owned())
+                .with_args(vec!["/C".to_owned(), "echo".to_owned(), "hello!".to_owned()])
                 .with_restart_policy(RestartPolicy::new(BackoffStrategy::Fixed(backoff))),
         ];
 
@@ -725,7 +730,6 @@ pub mod tests {
     }
 
     #[test]
-    #[cfg(target_family = "unix")]
     fn test_supervisor_health_events_on_breaking_backoff() {
         let backoff = Backoff::default()
             .with_initial_delay(Duration::new(0, 100))
@@ -735,8 +739,13 @@ pub mod tests {
         // FIXME using "echo 'hello!'" as a command clashes with the previous test when checking
         // the logger output. Why? See https://github.com/dbrgn/tracing-test/pull/19/ for clues.
         let executables = vec![
+            #[cfg(target_family = "unix")]
             ExecutableData::new("echo".to_owned(), "echo".to_owned())
                 .with_args(vec!["".to_owned()])
+                .with_restart_policy(RestartPolicy::new(BackoffStrategy::Fixed(backoff))),
+            #[cfg(target_family = "windows")]
+            ExecutableData::new("cmd".to_owned(), "cmd".to_owned())
+                .with_args(vec!["/C".to_owned(), "echo".to_owned(), "".to_owned()])
                 .with_restart_policy(RestartPolicy::new(BackoffStrategy::Fixed(backoff))),
         ];
 
