@@ -1,4 +1,3 @@
-#![cfg(target_family = "unix")]
 use std::{fs::read_to_string, path::Path, time::Duration};
 
 use crate::on_host::consts::NO_CONFIG;

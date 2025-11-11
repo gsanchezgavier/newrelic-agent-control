@@ -1,4 +1,3 @@
-#![cfg(target_family = "unix")]
 use crate::common::agent_control::start_agent_control_with_custom_config;
 use crate::common::effective_config::check_latest_effective_config_is_expected;
 use crate::common::health::check_latest_health_status_was_healthy;
@@ -452,6 +451,7 @@ fn onhost_opamp_sub_agent_empty_local_effective_config() {
 /// - Effective configuration updates to remote config
 /// - Stored retrieves latest applied remote config
 /// - Healthy status is reported
+#[cfg(target_family = "unix")]
 #[test]
 fn onhost_executable_less_reports_local_effective_config() {
     // Given a agent-control without agents and opamp configured.
