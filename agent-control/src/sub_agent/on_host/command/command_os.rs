@@ -173,6 +173,7 @@ mod windows {
 
             // Graceful shutdown for console applications
             // <https://stackoverflow.com/a/12899284>
+            // <https://gitlab.com/gitlab-org/gitlab-runner/-/blob/397ba5dc2685e7b13feaccbfed4c242646955334/helpers/process/killer_windows.go#L75-108>
             unsafe {
                 let _ = GenerateConsoleCtrlEvent(CTRL_C_EVENT, pid);
             }
