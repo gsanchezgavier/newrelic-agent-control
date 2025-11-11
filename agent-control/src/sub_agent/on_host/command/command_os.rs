@@ -143,12 +143,12 @@ impl CommandOSStarted {
 #[cfg(target_family = "unix")]
 mod unix {
     use super::*;
+    use nix::{sys::signal, unistd::Pid};
 
     impl CommandOSStarted {
         pub fn shutdown(&mut self) -> Result<(), CommandError> {
             let pid = self.get_pid() as i32;
 
-            use nix::{sys::signal, unistd::Pid};
             signal::kill(Pid::from_raw(pid), signal::SIGTERM)
                 .map_err(|err| CommandError::NixError(err.to_string()))?;
 
@@ -164,9 +164,8 @@ mod unix {
 //TODO Properly design unix/windows shutdown when Windows support is added
 #[cfg(target_family = "windows")]
 mod windows {
-    use ::windows::Win32::System::Console::{CTRL_C_EVENT, GenerateConsoleCtrlEvent};
-
     use super::*;
+    use ::windows::Win32::System::Console::{CTRL_C_EVENT, GenerateConsoleCtrlEvent};
 
     impl CommandOSStarted {
         pub fn shutdown(&mut self) -> Result<(), CommandError> {
