@@ -6,3 +6,4 @@ mod invalid_remote_config;
 mod multiple_executables;
 mod opamp;
 mod restarting_processes;
+mod id_vars;

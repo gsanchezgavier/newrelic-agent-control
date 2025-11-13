@@ -3,7 +3,7 @@ mod cli;
 mod command;
 mod config_repository;
 mod consts;
-mod id;
+mod cloud_id;
 mod logging;
 mod opamp_auth;
 mod proxy;
